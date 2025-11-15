@@ -26,10 +26,12 @@ import wandb
 from dataclasses import asdict
 from utils.distributed import init_distributed_from_env, prepare_model_for_distributed, unwrap_model, print_param_count_if_main, cleanup_distributed
 from torch.distributed.fsdp import FSDPModule
+from termcolor import cprint
 
 def main():
     # dynamics config merged with training_config.yaml (training takes priority), plus CLI overrides
     args: DynamicsConfig = load_stage_config_merged(DynamicsConfig, default_config_path=os.path.join(os.getcwd(), 'configs', 'dynamics.yaml'))
+    cprint(f"Loaded video tokenizer: {args.video_tokenizer_path}", "yellow")
     # DDP setup
     dist_setup = init_distributed_from_env()
 
