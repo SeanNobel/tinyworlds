@@ -9,7 +9,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 from torchvision.utils import make_grid
-from datasets.datasets import PongDataset, SonicDataset, PolePositionDataset, PicoDoomDataset, ZeldaDataset, Basalt2022Dataset
+from datasets.datasets import PongDataset, SonicDataset, PolePositionDataset, PicoDoomDataset, ZeldaDataset, MinecraftDataset
 
 DEFAULT_NUM_WORKERS = 2
 DEFAULT_PREFETCH_FACTOR = 2
@@ -110,9 +110,20 @@ def load_zelda(num_frames=4, fps=15, preload_ratio=1):
     
 def load_basalt2022(num_frames=4, fps=20, preload_ratio=1):
     return _load_video_dataset_pair(
-        Basalt2022Dataset,
+        MinecraftDataset,
         '', # There is no raw video file for BASALT2022 dataset
         '/data/BASALT2022/basalt_frames.h5',
+        num_frames=num_frames,
+        fps=fps,
+        preload_ratio=preload_ratio
+    )
+    
+    
+def load_choptree(num_frames=4, fps=30, preload_ratio=1):
+    return _load_video_dataset_pair(
+        MinecraftDataset,
+        '', # There is no concatenated video file for Craftium dataset
+        '/data/Craftium/choptree_frames.h5',
         num_frames=num_frames,
         fps=fps,
         preload_ratio=preload_ratio
@@ -165,6 +176,8 @@ def load_data_and_data_loaders(dataset, batch_size, num_frames=1, distributed=Fa
         training_data, validation_data = load_zelda(num_frames=num_frames, fps=fps, preload_ratio=preload_ratio)
     elif dataset == 'BASALT':
         training_data, validation_data = load_basalt2022(num_frames=num_frames, fps=fps, preload_ratio=preload_ratio)
+    elif dataset == 'CHOPTREE':
+        training_data, validation_data = load_choptree(num_frames=num_frames, fps=fps, preload_ratio=preload_ratio)
     else:
         raise ValueError('Invalid dataset')
 
