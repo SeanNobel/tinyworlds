@@ -228,7 +228,8 @@ class ZeldaDataset(VideoHDF5Dataset):
             preprocess_slice=None,
         )
 
-class Basalt2022Dataset(VideoHDF5Dataset):
+# Craftium, BASALT
+class MinecraftDataset(VideoHDF5Dataset):
     def __init__(self, video_path, transform=None, save_path=None, train=True, num_frames=4, resolution=(128, 128), fps=15, preload_ratio=0.2):
         super().__init__(
             video_path=video_path,
