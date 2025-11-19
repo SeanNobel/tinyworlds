@@ -183,6 +183,7 @@ class DynamicsConfig:
 	num_bins: int
 	n_actions: int
 	use_actions: bool
+	use_gt_actions: bool
 	# Paths
 	video_tokenizer_path: Optional[str]
 	latent_actions_path: Optional[str]
