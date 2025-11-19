@@ -1,5 +1,6 @@
 from contextlib import nullcontext
 import torch
+import torch.nn.functional as F
 import torch.optim as optim
 import os
 from tqdm import tqdm
@@ -57,17 +58,24 @@ def main():
             p.requires_grad = False
     else:
         raise FileNotFoundError(f"Video tokenizer checkpoint not found at {args.video_tokenizer_path}")
-    if os.path.isdir(args.latent_actions_path):
-        latent_action_model, latent_action_ckpt = load_latent_actions_from_checkpoint(
-            checkpoint_path=args.latent_actions_path, 
-            device=args.device,
-            is_distributed=dist_setup['is_distributed'],
-        )
-        unwrap_model(latent_action_model).eval()
-        for p in unwrap_model(latent_action_model).parameters():
-            p.requires_grad = False
+    
+    if args.use_gt_actions:
+        latent_action_model = None
+        conditioning_dim = args.n_actions
     else:
-        raise FileNotFoundError(f"Latent Action Model checkpoint not found at {args.latent_actions_path}")
+        if os.path.isdir(args.latent_actions_path):
+            latent_action_model, latent_action_ckpt = load_latent_actions_from_checkpoint(
+                checkpoint_path=args.latent_actions_path, 
+                device=args.device,
+                is_distributed=dist_setup['is_distributed'],
+            )
+            unwrap_model(latent_action_model).eval()
+            for p in unwrap_model(latent_action_model).parameters():
+                p.requires_grad = False
+                
+            conditioning_dim = unwrap_model(latent_action_model).action_dim
+        else:
+            raise FileNotFoundError(f"Latent Action Model checkpoint not found at {args.latent_actions_path}")
 
     # init dynamics model and optional ckpt load
     dynamics_model = DynamicsModel(
@@ -77,7 +85,7 @@ def main():
         num_heads=args.num_heads,
         hidden_dim=args.hidden_dim,
         num_blocks=args.num_blocks,
-        conditioning_dim=unwrap_model(latent_action_model).action_dim,
+        conditioning_dim=conditioning_dim,
         latent_dim=args.latent_dim,
         num_bins=args.num_bins,
     ).to(args.device)
@@ -93,7 +101,8 @@ def main():
     print_param_count_if_main(dynamics_model, "DynamicsModel", is_main)
     if args.compile:
         video_tokenizer = torch.compile(video_tokenizer, mode="reduce-overhead", fullgraph=False, dynamic=True)
-        latent_action_model = torch.compile(latent_action_model, mode="reduce-overhead", fullgraph=False, dynamic=True)
+        if latent_action_model is not None:
+            latent_action_model = torch.compile(latent_action_model, mode="reduce-overhead", fullgraph=False, dynamic=True)
         dynamics_model = torch.compile(dynamics_model, mode="reduce-overhead", fullgraph=False, dynamic=True)
         print("Compiled all models for training.")
     dynamics_model = prepare_model_for_distributed(
@@ -164,17 +173,22 @@ def main():
             torch.compiler.cudagraph_mark_step_begin()
         for micro_batch in range(args.gradient_accumulation_steps):
             try:
-                x, _ = next(train_iter)
+                x, actions = next(train_iter)
             except StopIteration:
                 train_iter = iter(training_loader)  # reset iterator when epoch ends
-                x, _ = next(train_iter)
+                x, actions = next(train_iter)
 
             x = x.to(args.device, non_blocking=True)  # [batch_size, seq_len, channels, height, width]
 
             # get video tokens for batch
             video_tokens = video_tokenizer.tokenize(x) # [B, T, P]
             video_latents = video_tokenizer.quantizer.get_latents_from_indices(video_tokens, dim=-1) # [B, T, P, L]
-            if args.use_actions:
+            
+            if args.use_gt_actions:
+                actions = actions[:, :-1] # [B, T - 1]
+                quantized_actions = F.one_hot(actions, num_classes=args.n_actions).float()  # [B, T - 1, A]
+                quantized_actions = quantized_actions.to(args.device, non_blocking=True)
+            elif args.use_actions:
                 quantized_actions = latent_action_model.encode(x)  # [B, T - 1, A]
             else:
                 quantized_actions = None
