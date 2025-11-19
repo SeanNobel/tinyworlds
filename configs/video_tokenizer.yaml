@@ -1,9 +1,9 @@
 # Training
-batch_size_per_gpu: 350
-gradient_accumulation_steps: 1
-n_updates: 40000
+batch_size_per_gpu: 16
+gradient_accumulation_steps: 16
+n_updates: 4000
 learning_rate: 0.001
-log_interval: 2500
+log_interval: 400
 
 # these can vary but for convenience, here
 embed_dim: 32

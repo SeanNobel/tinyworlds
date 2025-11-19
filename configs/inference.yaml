@@ -1,13 +1,13 @@
 # paths (need if not get latest)
-video_tokenizer_path: 
-latent_actions_path: 
-dynamics_path: 
-use_latest_checkpoints: true
+video_tokenizer_path: results/2025_11_15_10_28_25/video_tokenizer/checkpoints/video_tokenizer_step_3600/
+latent_actions_path: results/2025_11_15_10_28_25/latent_actions/checkpoints/latent_actions_step_4500/
+dynamics_path: results/2025_11_15_10_28_25/dynamics/checkpoints/dynamics_step_4500/
+use_latest_checkpoints: false # true
 
 # inference params
-dataset: PONG
-preload_ratio:
-device: mps # make sure to use correct device
+dataset: BASALT
+preload_ratio: 0.1
+device: cuda # mps # make sure to use correct device
 generation_steps: 10
 context_window: 2
 fps: 2
@@ -17,8 +17,8 @@ prediction_horizon: 1 # how many masked frames to append and decode at a time
 
 # action selection modes (lower takes priority)
 use_actions: false # use random actions
-use_gt_actions: false # use lam-inferred actions
-use_interactive_mode: true # use user-inputted actions
+use_gt_actions: true # use lam-inferred actions
+use_interactive_mode: false # use user-inputted actions
 
 # inference acceleration
 amp: false

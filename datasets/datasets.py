@@ -46,6 +46,15 @@ class VideoHDF5Dataset(Dataset):
                     chunk = frames_dset[i:min(i + load_chunk_size, n_frames)][:]
                     self.data.extend(chunk)
                 self.data = np.array(self.data)
+                
+                # Load actions if available
+                if 'actions' in h5_file:
+                    actions_dset = h5_file['actions']
+                    self.data_actions = []
+                    for i in tqdm(range(load_start_index, n_frames, load_chunk_size), desc=f"Loading {n_frames} actions"):
+                        chunk = actions_dset[i:min(i + load_chunk_size, n_frames)][:]
+                        self.data_actions.extend(chunk)
+                    self.data_actions = np.array(self.data_actions)
         else:
             frames = self._preprocess_video(
                 video_path=video_path,
@@ -131,6 +140,11 @@ class VideoHDF5Dataset(Dataset):
             frame_sequence = torch.stack(transformed_frames, dim=0)
         else:
             frame_sequence = torch.from_numpy(frame_sequence).permute(0, 3, 1, 2)
+            
+        # Load actions if available
+        if hasattr(self, 'data_actions'):
+            action_sequence = self.data_actions[index:index + (self.num_frames * self.frame_skip):self.frame_skip]
+            return frame_sequence, action_sequence
 
         return frame_sequence, 0
 
@@ -224,6 +238,25 @@ class ZeldaDataset(VideoHDF5Dataset):
             sequence_stride=None,
             load_chunk_size=1000,
             load_start_index=1000,
+            preprocess_read_step=1,
+            preprocess_slice=None,
+        )
+
+# Craftium, BASALT
+class MinecraftDataset(VideoHDF5Dataset):
+    def __init__(self, video_path, transform=None, save_path=None, train=True, num_frames=4, resolution=(128, 128), fps=15, preload_ratio=0.2):
+        super().__init__(
+            video_path=video_path,
+            transform=transform,
+            save_path=save_path,
+            train=train,
+            num_frames=num_frames,
+            resize_to=resolution,
+            fps=fps,
+            preload_ratio=preload_ratio,
+            sequence_stride=None,
+            load_chunk_size=1000,
+            load_start_index=0,
             preprocess_read_step=1,
             preprocess_slice=None,
         )

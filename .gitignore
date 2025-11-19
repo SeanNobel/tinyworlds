@@ -4,3 +4,6 @@ data/
 batch_visualizations/*
 wandb/*
 setup.sh
+
+notebooks/
+ppo_craftium/
