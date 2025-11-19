@@ -1,11 +1,13 @@
 # Training
-batch_size_per_gpu: 500
-gradient_accumulation_steps: 1
-n_updates: 300000
+batch_size_per_gpu: 16
+gradient_accumulation_steps: 16
+n_updates: 5000
 learning_rate: 0.01
-log_interval: 2000
+log_interval: 500
 
-use_actions: true
+# Cannot be true at the same time
+use_actions: false # whether to condition on abstract actions by latent action model
+use_gt_actions: true # whether to condition on ground-truth actions
 
 # these can vary but for convenience, here
 embed_dim: 32
@@ -14,8 +16,8 @@ hidden_dim: 128
 num_blocks: 8
 
 # Paths
-video_tokenizer_path:
-latent_actions_path:
+video_tokenizer_path: # results/2025_11_13_18_30_57/video_tokenizer/checkpoints/video_tokenizer_step_37500
+latent_actions_path: # results/2025_11_13_18_30_57/latent_actions/checkpoints/latent_actions_step_9500
 
 # resume from checkpoint
 checkpoint:

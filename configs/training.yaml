@@ -1,10 +1,10 @@
 # wandb
 use_wandb: true
-wandb_project: tinyworlds
+wandb_project: tinyworlds-craftium
 
 # dataset
-dataset: PICODOOM
-preload_ratio: 0.005
+dataset: CHOPTREE
+preload_ratio: 1.0
 
 # shared model params
 patch_size: 4
@@ -12,7 +12,7 @@ context_length: 4
 frame_size: 64
 latent_dim: 5 # for video tokenizer
 num_bins: 4 # for video tokenizer
-n_actions: 4
+n_actions: 8
 
 # performance
 amp: true
@@ -33,6 +33,6 @@ latent_actions_config: configs/latent_actions.yaml
 dynamics_config: configs/dynamics.yaml
 
 # which stages to run
-run_video_tokenizer: true
-run_latent_actions: true
+run_video_tokenizer: false
+run_latent_actions: false
 run_dynamics: true
