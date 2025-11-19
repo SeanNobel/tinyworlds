@@ -46,6 +46,15 @@ class VideoHDF5Dataset(Dataset):
                     chunk = frames_dset[i:min(i + load_chunk_size, n_frames)][:]
                     self.data.extend(chunk)
                 self.data = np.array(self.data)
+                
+                # Load actions if available
+                if 'actions' in h5_file:
+                    actions_dset = h5_file['actions']
+                    self.data_actions = []
+                    for i in tqdm(range(load_start_index, n_frames, load_chunk_size), desc=f"Loading {n_frames} actions"):
+                        chunk = actions_dset[i:min(i + load_chunk_size, n_frames)][:]
+                        self.data_actions.extend(chunk)
+                    self.data_actions = np.array(self.data_actions)
         else:
             frames = self._preprocess_video(
                 video_path=video_path,
@@ -131,6 +140,11 @@ class VideoHDF5Dataset(Dataset):
             frame_sequence = torch.stack(transformed_frames, dim=0)
         else:
             frame_sequence = torch.from_numpy(frame_sequence).permute(0, 3, 1, 2)
+            
+        # Load actions if available
+        if hasattr(self, 'data_actions'):
+            action_sequence = self.data_actions[index:index + (self.num_frames * self.frame_skip):self.frame_skip]
+            return frame_sequence, action_sequence
 
         return frame_sequence, 0
 
